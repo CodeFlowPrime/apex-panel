@@ -770,5 +770,84 @@ echo -e "  ${BOLD}${CYAN}└─────────────────�
   esac
 }
 
-# Run menu
-show_menu
+# --- Command Line Interface Argument Router ---
+if [ $# -gt 0 ]; then
+  case "$1" in
+    start)
+      action_start
+      ;;
+    stop)
+      action_stop
+      ;;
+    restart)
+      action_restart
+      ;;
+    logs)
+      if [ $# -eq 2 ]; then
+        info "Press Ctrl+C to exit logs view."
+        $DOCKER_COMPOSE logs -f "$2"
+      else
+        action_logs
+      fi
+      ;;
+    reload)
+      action_reload_nginx
+      ;;
+    update)
+      action_update
+      ;;
+    reset-admin)
+      shift
+      ARGS=""
+      while [ $# -gt 0 ]; do
+        case "$1" in
+          --username)
+            if [ -n "${2:-}" ]; then
+              ARGS="${ARGS} --username $2"
+              shift 2
+            else
+              error "Missing value for --username"
+              exit 1
+            fi
+            ;;
+          --password)
+            if [ -n "${2:-}" ]; then
+              ARGS="${ARGS} --password $2"
+              shift 2
+            else
+              error "Missing value for --password"
+              exit 1
+            fi
+            ;;
+          *)
+            error "Unknown parameter $1"
+            exit 1
+            ;;
+        esac
+      done
+      
+      if [ -z "$ARGS" ]; then
+        error "Please specify --username and/or --password"
+        exit 1
+      fi
+
+      info "Updating database..."
+      if $DOCKER_COMPOSE ps | grep -q "apexpanel-backend.*Up"; then
+        $DOCKER_COMPOSE exec backend python -m app.db.reset_admin ${ARGS}
+      else
+        $DOCKER_COMPOSE run --rm backend python -m app.db.reset_admin ${ARGS}
+      fi
+      ;;
+    uninstall)
+      action_uninstall
+      ;;
+    *)
+      echo -e "${RED}Error: Unknown command '$1'${NC}"
+      echo "Usage: apex [start|stop|restart|logs|reload|update|reset-admin|uninstall]"
+      exit 1
+      ;;
+  esac
+else
+  # Run interactive menu
+  show_menu
+fi
