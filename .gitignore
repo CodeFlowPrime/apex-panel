@@ -23,3 +23,6 @@ dist/
 
 # SSL Certificates (copied by init-ssl.sh — never commit private keys!)
 certs/
+
+# Nginx local config
+nginx.conf

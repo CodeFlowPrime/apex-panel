@@ -143,6 +143,8 @@ action_update() {
   fi
 
   info "Fetching latest code from Git..."
+  # Add repository to safe directories to prevent "dubious ownership" errors when running as root
+  git config --global --add safe.directory "${APEX_DIR}" 2>/dev/null || true
   git pull
   info "Rebuilding and restarting stack..."
   $DOCKER_COMPOSE up -d --build
